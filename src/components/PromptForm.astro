@@ -1,0 +1,232 @@
+---
+
+---
+
+<section class="prompt-form-section">
+  <div class="container">
+    <div class="form-card">
+      <header>
+        <h2>Add New Prompt</h2>
+        <p>Save a new image generation prompt to your collection.</p>
+      </header>
+
+      <form id="add-prompt-form">
+        <div class="form-group">
+          <label for="title">Title</label>
+          <input
+            type="text"
+            id="title"
+            name="title"
+            required
+            placeholder="e.g. Cyberpunk City"
+          />
+        </div>
+
+        <div class="form-group">
+          <label for="category">Category</label>
+          <div class="combobox-wrapper">
+            <select id="category" name="category" required>
+              <option value="" disabled selected>Select a category...</option>
+              <option value="Photography">Photography</option>
+              <option value="Digital Art">Digital Art</option>
+              <option value="3D Render">3D Render</option>
+              <option value="Illustration">Illustration</option>
+              <option value="Anime">Anime</option>
+              <option value="__custom__">+ Add New Category</option>
+            </select>
+            <input
+              type="text"
+              id="custom-category"
+              name="custom_category"
+              class="hidden"
+              placeholder="Enter new category"
+            />
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="model">AI Model</label>
+          <div class="combobox-wrapper">
+            <select id="model" name="model" required>
+              <option value="" disabled selected>Select a model...</option>
+              <option value="Midjourney">Midjourney</option>
+              <option value="DALL-E 3">DALL-E 3</option>
+              <option value="Stable Diffusion">Stable Diffusion</option>
+              <option value="Flux">Flux</option>
+              <option value="__custom__">+ Add New Model</option>
+            </select>
+            <input
+              type="text"
+              id="custom-model"
+              name="custom_model"
+              class="hidden"
+              placeholder="Enter new model"
+            />
+          </div>
+        </div>
+
+        <div class="form-group full-width">
+          <label for="prompt">Prompt</label>
+          <textarea
+            id="prompt"
+            name="prompt"
+            rows="4"
+            required
+            placeholder="Enter your detailed prompt here..."></textarea>
+        </div>
+
+        <div class="form-actions">
+          <button type="submit" class="btn">Save Prompt</button>
+          <span id="form-status" class="status-msg"></span>
+        </div>
+      </form>
+    </div>
+  </div>
+</section>
+
+<style>
+  .prompt-form-section {
+    margin-bottom: var(--spacing-xl);
+  }
+
+  .form-card {
+    background-color: var(--color-bg-card);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    padding: var(--spacing-lg);
+  }
+
+  header {
+    margin-bottom: var(--spacing-lg);
+  }
+
+  h2 {
+    font-size: 1.5rem;
+    margin-bottom: 0.25rem;
+  }
+
+  p {
+    color: var(--color-text-secondary);
+    font-size: 0.9rem;
+  }
+
+  form {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: var(--spacing-md);
+  }
+
+  @media (min-width: 768px) {
+    form {
+      grid-template-columns: 1fr 1fr;
+    }
+    .full-width {
+      grid-column: span 2;
+    }
+  }
+
+  .form-group {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-xs);
+  }
+
+  label {
+    font-weight: 500;
+    font-size: 0.9rem;
+  }
+
+  .combobox-wrapper {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-xs);
+  }
+
+  .hidden {
+    display: none;
+  }
+
+  .form-actions {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-md);
+  }
+
+  .status-msg {
+    font-size: 0.9rem;
+  }
+  .status-msg.success {
+    color: #4ade80;
+  }
+  .status-msg.error {
+    color: var(--color-danger);
+  }
+</style>
+
+<script>
+  import { supabase } from "../lib/supabase";
+
+  const form = document.getElementById("add-prompt-form") as HTMLFormElement;
+  const catSelect = document.getElementById("category") as HTMLSelectElement;
+  const catInput = document.getElementById(
+    "custom-category",
+  ) as HTMLInputElement;
+  const modelSelect = document.getElementById("model") as HTMLSelectElement;
+  const modelInput = document.getElementById(
+    "custom-model",
+  ) as HTMLInputElement;
+  const statusMsg = document.getElementById("form-status") as HTMLSpanElement;
+
+  function handleCustomInput(
+    select: HTMLSelectElement,
+    input: HTMLInputElement,
+  ) {
+    select.addEventListener("change", () => {
+      if (select.value === "__custom__") {
+        input.classList.remove("hidden");
+        input.required = true;
+        input.focus();
+      } else {
+        input.classList.add("hidden");
+        input.required = false;
+      }
+    });
+  }
+
+  handleCustomInput(catSelect, catInput);
+  handleCustomInput(modelSelect, modelInput);
+
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    statusMsg.textContent = "Saving...";
+    statusMsg.className = "status-msg";
+
+    const formData = new FormData(form);
+    const title = formData.get("title") as string;
+    const prompt = formData.get("prompt") as string;
+    let category = formData.get("category") as string;
+    let model = formData.get("model") as string;
+
+    if (category === "__custom__")
+      category = formData.get("custom_category") as string;
+    if (model === "__custom__") model = formData.get("custom_model") as string;
+
+    const { error } = await supabase
+      .from("prompts")
+      .insert([{ title, prompt_text: prompt, category, ai_model: model }]);
+
+    if (error) {
+      statusMsg.textContent = "Error saving prompt: " + error.message;
+      statusMsg.className = "status-msg error";
+    } else {
+      statusMsg.textContent = "Prompt saved successfully!";
+      statusMsg.className = "status-msg success";
+      form.reset();
+      catInput.classList.add("hidden");
+      modelInput.classList.add("hidden");
+      // Dispatch event to refresh list
+      window.dispatchEvent(new CustomEvent("prompt-saved"));
+    }
+  });
+</script>

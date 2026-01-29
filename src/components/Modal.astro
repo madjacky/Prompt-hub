@@ -1,0 +1,411 @@
+---
+
+---
+
+<dialog id="prompt-modal">
+  <div class="modal-content">
+    <!-- View Mode -->
+    <div id="view-mode">
+      <header class="modal-header">
+        <div class="header-badges">
+          <span id="view-category" class="badge"></span>
+          <span id="view-model" class="badge"></span>
+        </div>
+        <button class="close-btn" aria-label="Close">×</button>
+      </header>
+
+      <h2 id="view-title"></h2>
+
+      <div class="prompt-body">
+        <p id="view-prompt-text"></p>
+      </div>
+
+      <footer class="modal-footer">
+        <span id="view-date" class="date-display"></span>
+        <div class="actions">
+          <button id="copy-btn" class="btn btn-secondary">Copy Prompt</button>
+          <button id="edit-btn" class="btn btn-secondary">Edit</button>
+          <button id="delete-btn" class="btn btn-danger">Delete</button>
+        </div>
+      </footer>
+    </div>
+
+    <!-- Edit Mode -->
+    <form id="edit-mode" class="hidden">
+      <header class="modal-header">
+        <h2>Edit Prompt</h2>
+        <button type="button" class="close-btn" aria-label="Close">×</button>
+      </header>
+
+      <div class="form-body">
+        <input type="hidden" name="id" id="edit-id" />
+
+        <div class="form-group">
+          <label for="edit-title">Title</label>
+          <input type="text" id="edit-title" name="title" required />
+        </div>
+
+        <div class="grid-2">
+          <div class="form-group">
+            <label for="edit-category">Category</label>
+            <select id="edit-category" name="category" required>
+              <!-- Options populated via JS or default set -->
+              <option value="Photography">Photography</option>
+              <option value="Digital Art">Digital Art</option>
+              <option value="3D Render">3D Render</option>
+              <option value="Illustration">Illustration</option>
+              <option value="Anime">Anime</option>
+              <option value="__custom__">+ Add New Category</option>
+            </select>
+            <input
+              type="text"
+              id="edit-custom-category"
+              name="custom_category"
+              class="hidden"
+              placeholder="New Category"
+            />
+          </div>
+
+          <div class="form-group">
+            <label for="edit-model">AI Model</label>
+            <select id="edit-model" name="model" required>
+              <option value="Midjourney">Midjourney</option>
+              <option value="DALL-E 3">DALL-E 3</option>
+              <option value="Stable Diffusion">Stable Diffusion</option>
+              <option value="Flux">Flux</option>
+              <option value="__custom__">+ Add New Model</option>
+            </select>
+            <input
+              type="text"
+              id="edit-custom-model"
+              name="custom_model"
+              class="hidden"
+              placeholder="New Model"
+            />
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="edit-prompt">Prompt</label>
+          <textarea id="edit-prompt" name="prompt" rows="6" required></textarea>
+        </div>
+      </div>
+
+      <footer class="modal-footer">
+        <button type="button" id="cancel-edit-btn" class="btn btn-secondary"
+          >Cancel</button
+        >
+        <button type="submit" class="btn">Update Prompt</button>
+      </footer>
+    </form>
+  </div>
+</dialog>
+
+<style>
+  dialog {
+    border: none;
+    border-radius: var(--radius-lg);
+    background: var(--color-bg-card);
+    color: var(--color-text-primary);
+    max-width: 600px;
+    width: 90%;
+    margin: auto;
+    padding: 0;
+    box-shadow:
+      0 20px 25px -5px rgba(0, 0, 0, 0.3),
+      0 10px 10px -5px rgba(0, 0, 0, 0.1);
+  }
+
+  dialog::backdrop {
+    background: rgba(0, 0, 0, 0.7);
+    backdrop-filter: blur(2px);
+  }
+
+  .modal-content {
+    padding: var(--spacing-lg);
+  }
+
+  .modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: var(--spacing-md);
+  }
+
+  .close-btn {
+    font-size: 1.5rem;
+    line-height: 1;
+    color: var(--color-text-secondary);
+    padding: var(--spacing-xs);
+  }
+
+  .close-btn:hover {
+    color: var(--color-text-primary);
+  }
+
+  .header-badges {
+    display: flex;
+    gap: var(--spacing-xs);
+  }
+
+  h2 {
+    font-size: 1.5rem;
+    margin-bottom: var(--spacing-md);
+  }
+
+  .prompt-body {
+    margin-bottom: var(--spacing-lg);
+    background: var(--color-bg-primary);
+    padding: var(--spacing-md);
+    border-radius: var(--radius-md);
+    border: 1px solid var(--color-border);
+  }
+
+  #view-prompt-text {
+    white-space: pre-wrap;
+    font-family: monospace;
+    line-height: 1.6;
+  }
+
+  .modal-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-top: 1px solid var(--color-border);
+    padding-top: var(--spacing-md);
+  }
+
+  .date-display {
+    color: var(--color-text-secondary);
+    font-size: 0.9rem;
+  }
+
+  .actions {
+    display: flex;
+    gap: var(--spacing-sm);
+  }
+
+  /* Edit Mode Styles */
+  .hidden {
+    display: none !important;
+  }
+
+  .form-body {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-md);
+    margin-bottom: var(--spacing-md);
+  }
+
+  .grid-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--spacing-md);
+  }
+
+  .form-group {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-xs);
+  }
+</style>
+
+<script>
+  import { supabase } from "../lib/supabase";
+
+  const dialog = document.getElementById("prompt-modal") as HTMLDialogElement;
+  const viewMode = document.getElementById("view-mode");
+  const editMode = document.getElementById("edit-mode") as HTMLFormElement;
+
+  // View Elements
+  const viewTitle = document.getElementById("view-title");
+  const viewCat = document.getElementById("view-category");
+  const viewModel = document.getElementById("view-model");
+  const viewText = document.getElementById("view-prompt-text");
+  const viewDate = document.getElementById("view-date");
+
+  // Edit Elements
+  const editId = document.getElementById("edit-id") as HTMLInputElement;
+  const editTitle = document.getElementById("edit-title") as HTMLInputElement;
+  const editCat = document.getElementById("edit-category") as HTMLSelectElement;
+  const editModel = document.getElementById("edit-model") as HTMLSelectElement;
+  const editPrompt = document.getElementById(
+    "edit-prompt",
+  ) as HTMLTextAreaElement;
+
+  // Custom Inputs
+  const editCustomCat = document.getElementById(
+    "edit-custom-category",
+  ) as HTMLInputElement;
+  const editCustomModel = document.getElementById(
+    "edit-custom-model",
+  ) as HTMLInputElement;
+
+  let currentPrompt: any = null;
+
+  // Open Modal Logic
+  document.addEventListener("click", (e: Event) => {
+    const target = e.target as HTMLElement;
+    const btn = target.closest(".view-btn");
+    if (btn) {
+      const promptData = JSON.parse(btn.getAttribute("data-prompt") || "{}");
+      openModal(promptData);
+    }
+  });
+
+  function openModal(prompt: any) {
+    currentPrompt = prompt;
+
+    // Populate View
+    if (viewTitle) viewTitle.textContent = prompt.title;
+    if (viewCat) viewCat.textContent = prompt.category;
+    if (viewModel) viewModel.textContent = prompt.ai_model;
+    if (viewText) viewText.textContent = prompt.prompt_text;
+    if (viewDate)
+      viewDate.textContent = new Date(prompt.created_at).toLocaleDateString();
+
+    // Switch to View Mode
+    viewMode?.classList.remove("hidden");
+    editMode?.classList.add("hidden");
+
+    dialog.showModal();
+  }
+
+  // Close Modal
+  dialog.querySelectorAll(".close-btn").forEach((btn) => {
+    btn.addEventListener("click", () => dialog.close());
+  });
+
+  // Close on outside click
+  dialog.addEventListener("click", (e) => {
+    const rect = dialog.getBoundingClientRect();
+    const isInDialog =
+      rect.top <= e.clientY &&
+      e.clientY <= rect.bottom &&
+      rect.left <= e.clientX &&
+      e.clientX <= rect.right;
+    if (!isInDialog) {
+      dialog.close();
+    }
+  });
+
+  // Copy Prompt
+  document.getElementById("copy-btn")?.addEventListener("click", () => {
+    if (currentPrompt) {
+      navigator.clipboard.writeText(currentPrompt.prompt_text);
+      const btn = document.getElementById("copy-btn")!;
+      const originalText = btn.textContent;
+      btn.textContent = "Copied!";
+      setTimeout(() => (btn.textContent = originalText), 2000);
+    }
+  });
+
+  // Delete Prompt
+  document.getElementById("delete-btn")?.addEventListener("click", async () => {
+    if (
+      !currentPrompt ||
+      !confirm("Are you sure you want to delete this prompt?")
+    )
+      return;
+
+    const { error } = await supabase
+      .from("prompts")
+      .delete()
+      .eq("id", currentPrompt.id);
+
+    if (!error) {
+      dialog.close();
+      window.location.reload(); // Simple refresh to update list
+    } else {
+      alert("Error deleting: " + error.message);
+    }
+  });
+
+  // Edit Logic
+  function handleEditCustomInput(
+    select: HTMLSelectElement,
+    input: HTMLInputElement,
+  ) {
+    select.addEventListener("change", () => {
+      if (select.value === "__custom__") {
+        input.classList.remove("hidden");
+        input.required = true;
+      } else {
+        input.classList.add("hidden");
+        input.required = false;
+      }
+    });
+  }
+  handleEditCustomInput(editCat, editCustomCat);
+  handleEditCustomInput(editModel, editCustomModel);
+
+  document.getElementById("edit-btn")?.addEventListener("click", () => {
+    // Populate Edit Form
+    editId.value = currentPrompt.id;
+    editTitle.value = currentPrompt.title;
+    editPrompt.value = currentPrompt.prompt_text;
+
+    // Handle Category Select
+    const catOpts = Array.from(editCat.options).map((o) => o.value);
+    if (catOpts.includes(currentPrompt.category)) {
+      editCat.value = currentPrompt.category;
+      editCustomCat.classList.add("hidden");
+    } else {
+      editCat.value = "__custom__";
+      editCustomCat.value = currentPrompt.category;
+      editCustomCat.classList.remove("hidden");
+    }
+
+    // Handle Model Select
+    const modelOpts = Array.from(editModel.options).map((o) => o.value);
+    if (modelOpts.includes(currentPrompt.ai_model)) {
+      editModel.value = currentPrompt.ai_model;
+      editCustomModel.classList.add("hidden");
+    } else {
+      editModel.value = "__custom__";
+      editCustomModel.value = currentPrompt.ai_model;
+      editCustomModel.classList.remove("hidden");
+    }
+
+    viewMode?.classList.add("hidden");
+    editMode?.classList.remove("hidden");
+  });
+
+  document.getElementById("cancel-edit-btn")?.addEventListener("click", () => {
+    viewMode?.classList.remove("hidden");
+    editMode?.classList.add("hidden");
+  });
+
+  editMode.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const formData = new FormData(editMode);
+
+    let category = formData.get("category") as string;
+    let model = formData.get("model") as string;
+
+    if (category === "__custom__")
+      category = formData.get("custom_category") as string;
+    if (model === "__custom__") model = formData.get("custom_model") as string;
+
+    const updates = {
+      title: formData.get("title"),
+      prompt_text: formData.get("prompt"),
+      category,
+      ai_model: model,
+    };
+
+    const { error } = await supabase
+      .from("prompts")
+      .update(updates)
+      .eq("id", currentPrompt.id);
+
+    if (!error) {
+      // Update local currentPrompt to reflect changes immediately
+      currentPrompt = { ...currentPrompt, ...updates };
+      openModal(currentPrompt); // Re-render view mode
+      window.location.reload(); // Refresh list to show changes there too
+    } else {
+      alert("Error updating: " + error.message);
+    }
+  });
+</script>

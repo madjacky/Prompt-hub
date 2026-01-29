@@ -1,0 +1,115 @@
+---
+interface Props {
+  prompt: {
+    id: number;
+    title: string;
+    prompt_text: string;
+    category: string;
+    ai_model: string;
+    created_at: string;
+  };
+}
+
+const { prompt } = Astro.props;
+
+const date = new Date(prompt.created_at).toLocaleDateString(undefined, {
+  year: "numeric",
+  month: "short",
+  day: "numeric",
+});
+---
+
+<article class="prompt-card">
+  <div class="card-header">
+    <div class="badges">
+      <span class="badge category">{prompt.category}</span>
+      <span class="badge model">{prompt.ai_model}</span>
+    </div>
+    <span class="date">{date}</span>
+  </div>
+
+  <h3>{prompt.title}</h3>
+
+  <p class="preview">
+    {prompt.prompt_text}
+  </p>
+
+  <button class="view-btn" data-prompt={JSON.stringify(prompt)}>
+    Click to View
+  </button>
+</article>
+
+<style>
+  .prompt-card {
+    background-color: var(--color-bg-card);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    padding: var(--spacing-md);
+    display: flex;
+    flex-direction: column;
+    transition:
+      transform 0.2s ease,
+      box-shadow 0.2s ease;
+    height: 100%;
+  }
+
+  .prompt-card:hover {
+    transform: translateY(-2px);
+    box-shadow:
+      0 4px 6px -1px rgba(0, 0, 0, 0.1),
+      0 2px 4px -1px rgba(0, 0, 0, 0.06);
+    border-color: var(--color-accent);
+  }
+
+  .card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: var(--spacing-xs);
+  }
+
+  .badges {
+    display: flex;
+    gap: var(--spacing-xs);
+    flex-wrap: wrap;
+  }
+
+  .date {
+    font-size: 0.8rem;
+    color: var(--color-text-secondary);
+    white-space: nowrap;
+  }
+
+  h3 {
+    font-size: 1.1rem;
+    font-weight: 600;
+    margin-bottom: var(--spacing-xs);
+    color: var(--color-text-primary);
+  }
+
+  .preview {
+    color: var(--color-text-secondary);
+    font-size: 0.9rem;
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    margin-bottom: var(--spacing-md);
+    flex-grow: 1;
+  }
+
+  .view-btn {
+    width: 100%;
+    padding: var(--spacing-xs);
+    border: 1px dashed var(--color-border);
+    border-radius: var(--radius-sm);
+    color: var(--color-accent);
+    font-size: 0.9rem;
+    transition: all 0.2s;
+  }
+
+  .view-btn:hover {
+    background-color: rgba(59, 130, 246, 0.1);
+    border-color: var(--color-accent);
+  }
+</style>

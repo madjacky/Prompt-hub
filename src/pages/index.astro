@@ -1,0 +1,16 @@
+---
+import Layout from "../layouts/Layout.astro";
+import Header from "../components/Header.astro";
+import PromptForm from "../components/PromptForm.astro";
+import PromptList from "../components/PromptList.astro";
+import Modal from "../components/Modal.astro";
+---
+
+<Layout title="Prompt Hub">
+	<Header />
+	<main>
+		<PromptForm />
+		<PromptList />
+	</main>
+	<Modal />
+</Layout>
